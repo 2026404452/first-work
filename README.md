@@ -1,18 +1,37 @@
 #个人主页
 
+GitHub 仓库：https://github.com/2026404452/first-work
+
 ##项目说明
 
-自我介绍，用html编写
+自我介绍，用纯 HTML 编写的静态页面，用 Docker 部署。
 
 ##运行方式
 
-UTF-8编写，浏览器解析
+单容器：
+
+```
+docker build -t my-homepage .
+docker run -d --name homepage -p 12312:80 my-homepage
+```
+
+双容器（Compose）：
+
+```
+docker compose up -d --build
+```
+
+浏览器访问 http://localhost:12312
+
+##访问截图
+
+![访问 localhost:12312](screenshot.png)
 
 任务三问题：
 
 **1. Dockerfile 里需要哪些指令？每一行分别做什么？**
 
-FROM nginx:alpine：使用nginx的alpine版本的镜像作为基础镜像，类似头文件但这个指令是继承官方镜像不只是声明
+FROM nginx:1.27-alpine：使用 nginx 1.27 的 alpine 版本作为基础镜像，类似头文件但这个指令是继承官方镜像不只是声明
 
 LABEL maintainer="2026404452"  添加一个标签，类似注释，但不会被"编译"掉
 
@@ -22,7 +41,7 @@ EXPOSE 80  类似LABEL，声明监听的接口，都是元数据
 
 CMD ["nginx", "-g", "daemon off;"] 启动时执行的命令，让nginx进入前台运行，让容器不会因为进程结束而停止，-g传全局配置参数，daemon off关闭守护进程模式来让nginx进入前台运行
 
-**2. 为什么选 nginx 作为基础镜像？页面文件应该放进容器里的哪个目录？s**
+**2. 为什么选 nginx 作为基础镜像？页面文件应该放进容器里的哪个目录？**
 
 nginx是成熟web服务器，稳定而且性能高，体积小。文件应放在nginx默认的网页存放目录里
 
@@ -40,7 +59,7 @@ EXPOSE类似注释解释用哪个端口，本身并无实际效果，是给人�
 
 任务四问题；
 
-1.nginx:1.23-alpine和nginx:latest的区别是一个是特定版本一个是最新版本（latest）。alpine，slim，bookworm三者代表镜像基于的底层系统，区别是三者体积和兼容性依次上升。
+1.nginx:1.27-alpine和nginx:latest的区别是一个是固定版本一个是最新版本（latest），latest 会随更新变化导致构建不可复现。alpine，slim，bookworm三者代表镜像基于的底层系统，区别是三者体积和兼容性依次上升。
 
 2.library/nginx 是 Docker Hub 官方镜像，由 nginx 官方维护，配置路径标准（网页根目录
 
