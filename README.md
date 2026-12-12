@@ -51,3 +51,25 @@ EXPOSE类似注释解释用哪个端口，本身并无实际效果，是给人�
 教程写的配置未必适用。
 
 3.我选的是library/nginx，固定版本 nginx:1.27-alpine。首先官方维护的nginx更加可信和标准，其次固定版本可以让镜像更稳定，不会出现像NULL和nullptr这种语法的问题
+
+任务五问题：
+
+1. docker-compose 是什么？和手动起单个容器相比有什么好处？
+
+docker-compose 是多容器编排工具，用一个 docker-compose.yml 文件把多个容器、端口、网络、数据卷都描述清楚，再用一条命令统一启动和停止。相比手动一个个 docker run，好处是：配置集中写在一个文件里、可版本控制、换机器也能复现；一条 docker compose up -d 起全部、docker compose down 停全部；容器之间用服务名互相访问，不用记 IP。
+
+2. Compose 文件里怎么定义两个服务？哪个服务需要发布端口？
+
+在 services 下定义 web 和 proxy 两个服务。web 用 build: . 从当前目录的 Dockerfile 构建；proxy 用 nginx:1.27-alpine 镜像并挂载反向代理配置。只有 proxy 需要 ports: - "12312:80" 把端口发布到宿主机，因为它是唯一对外的入口；web 不发布端口。
+
+3. proxy 如何用服务名访问 web？为什么 web 不需要发布端口？
+
+proxy 的 nginx 配置里写 proxy_pass http://web:80;，其中 web 是 Compose 的服务名，Docker 内置 DNS 会把它解析成 web 容器的 IP，所以 proxy 能直接找到 web。web 不需要发布端口，因为外部请求全部先到 proxy，再由 proxy 在 Docker 内部网络里转发给 web；web 对宿主机不可见，更安全。
+
+4. 两个容器默认在什么网络里？服务名是怎么解析成 IP 的？
+
+Compose 会为项目创建一个默认的 bridge 桥接网络，同一份 Compose 文件里的服务默认都加入它；也可以显式声明一个自定义 bridge 网络（如 homepage-net），效果一样。服务名解析靠 Docker 的嵌入式 DNS：容器启动后服务名被注册为 DNS 记录，proxy 查询 web 时 DNS 返回 web 容器的 IP。容器重建后 IP 变了也没关系，服务名不变照样能找到。
+
+5. depends_on 能保证 web 已经准备好接收请求吗？
+
+不能。depends_on 只保证启动顺序（先启动 web 再启动 proxy），不保证 web 里的 nginx 已经完成初始化、可以处理请求。要真正确认就绪，需要配合 healthcheck 健康检查并使用 depends_on: condition: service_healthy，或在应用层做重试。本例中 nginx 启动很快，影响不大，但概念上 depends_on 不等于"已准备好"。
